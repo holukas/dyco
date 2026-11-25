@@ -14,6 +14,8 @@ Small fixes that change results someone may already have, so each gets its own c
   files and `--random-state` can give slightly different lags in the two commands.
 - **Align the `block_length_s` default of `PwbFdlBatch` with the command line.** The class uses
   `2 * lag_max_s`, the command line a fixed 20 s; they agree only at the default `--lag-max`.
+- **Keep `dyco fdl` within memory at its default `--n-workers`.** One worker per CPU core ran out of
+  memory on a 16-core PC, and each worker appears to start its own OpenBLAS thread pool.
 
 ## Next minor release (3.2.0)
 
@@ -30,6 +32,12 @@ Small fixes that change results someone may already have, so each gets its own c
   only that plus H2O and pressure.
 - **Several input folders and a date range for `dyco fdl`**: `--input-dir` given more than once,
   plus `--start` and `--end`, so one run covers an exact period that spans yearly raw-data folders.
+- **Middle and end timestamps in `pwb_fdl_results.csv`**, so the results match diive
+  (`TIMESTAMP_MIDDLE`) and EddyPro (end of period) files without a manual shift.
+- **Scale the FDL by per-period spectral correction factors** read from an EddyPro output file, and
+  report the scaled FDL per period and for the means.
+- **Document how to match `dyco fdl` results to EddyPro and diive output**: timestamps, short
+  periods, spectral correction factors, and the FDL of a mean over a chosen period.
 
 ## Validation
 
