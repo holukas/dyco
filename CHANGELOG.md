@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## Unreleased
+
+### Added
+
+- **A speed comparison with RFlux** on the PWB method page of the docs: on 42 CH<sub>4</sub> half
+  hours, dyco's PWB is about 50 times faster than RFlux v3.2.0 on one core. The scripts and results
+  are in `tools/benchmark_rflux/`.
+
 ## v3.1.0 | 10 Nov 2026
 
 The time lag and the flux detection limit in one run, with the numbers to report and a figure per

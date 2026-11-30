@@ -283,6 +283,50 @@ choice is not cosmetic: on the bundled CH-LAE hour, `--wdt 11` widens the CO₂ 
 hours from 0.00/0.05 s to 0.30/0.20 s, against the 0.5 s threshold that decides S1, and narrows the
 H₂O one. [Worked example: a 20 Hz IRGA file](example-irga-20hz.md) has the table.
 
+## Speed against the reference implementation
+
+dyco's PWB is about 50 times faster than RFlux v3.2.0's `tlag_detection()` on one core. On one
+core it is also about 20 times faster than RFlux on 15 cores.
+
+The test used 42 CH₄ half hours at 20 Hz from four Swiss sites (CH-OE2,
+CH-AES, CH-TAN, CH-FOR). The half hours spread across each site's season and over three times of
+day. Both implementations ran with the same settings: 10 s maximum lag, 99 bootstrap resamples,
+smoothing window 5, and search window 0 to 10 s. Only the lag detection was timed, not reading the
+files. The PC was an Intel Core i9-9900 (8 cores, 16 threads) under Windows 11.
+
+| Seconds per half hour | Median | Middle half | Range |
+|---|---|---|---|
+| dyco, 1 BLAS thread | 0.56 | 0.55–0.57 | 0.53–0.65 |
+| dyco, default BLAS threads | 0.61 | 0.60–0.62 | 0.55–0.69 |
+| RFlux, 1 core | 29.6 | 28.9–30.3 | 27.7–33.1 |
+| RFlux, 15 cores (its default here) | 12.2 | 11.9–12.7 | 11.2–16.5 |
+
+Worked out for each half hour, dyco is 53 times faster than RFlux on one core (middle half 51 to
+54) and 22 times faster than RFlux on 15 cores (middle half 21 to 23). The speedup was the same at
+all four sites. For all 42 half hours, dyco took 24 s on one core and RFlux took 8.7 min on 15
+cores.
+
+Most of the difference comes from how the bootstrap cross-correlations are computed. RFlux calls
+R's `ccf()` once for each of the 99 resamples and for each of the four combinations. dyco computes
+all resamples of a combination together, in one FFT. RFlux gains only 2.4 times from 15 cores. On
+Windows it runs the bootstrap through a `snow` cluster, which is set up again for each of the four
+combinations. On Linux and macOS it forks instead, so its parallel gain there may be larger.
+
+dyco gains nothing from extra BLAS threads: one thread was slightly faster than the default. It
+parallelises over periods instead, with `--n-workers`. In a pool of 8 workers with one BLAS thread
+each, all 42 half hours took 7.5 s, or 0.18 s per half hour. That is about 70 times faster than
+RFlux on 15 cores. A pool of 15 workers was no faster on this 8-core PC.
+
+The lags agree exactly in 15 of the 42 half hours and within 0.1 s in 29. In three half hours,
+RFlux returned a lag between −5.7 and −2.7 s even though the search window was 0 to 10 s, because
+it returns the unwindowed lag (see above). The other differences, 0.15 to 2.45 s, are on weak CH₄
+signals, where the two implementations draw different bootstrap resamples and can pick different
+peaks.
+
+The scripts, the results for each half hour and instructions to rerun the test are in
+[`tools/benchmark_rflux/`](https://github.com/holukas/dyco/tree/main/tools/benchmark_rflux) of the
+repository. The raw data are not public, but the scripts run on any gap-free half hours.
+
 ## Further reading
 
 Why this problem needs its own tool, and the literature it sits in:

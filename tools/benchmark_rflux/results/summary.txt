@@ -1,0 +1,40 @@
+half hours: 42
+
+seconds per half hour (and speedups), median [IQR] (min-max)
+  dyco_1t    0.56 [0.55-0.57] (0.53-0.65)
+  dyco_def   0.61 [0.60-0.62] (0.55-0.69)
+  rflux_1c   29.62 [28.89-30.27] (27.71-33.14)
+  rflux_15c  12.15 [11.88-12.68] (11.19-16.45)
+  x_core     52.51 [51.31-54.00] (46.85-58.66)
+  x_15c      21.84 [21.02-22.59] (17.27-29.71)
+
+by site, median
+      dyco_1t  rflux_1c  rflux_15c  x_core  x_15c
+site                                             
+AES      0.56     29.56      12.07   52.50  21.56
+FOR      0.55     28.76      12.28   52.21  22.12
+OE2      0.55     29.49      13.00   52.73  23.22
+TAN      0.57     30.24      11.85   52.86  20.88
+
+total for all half hours [s]: {'dyco_1t': 23.7, 'dyco_def': 25.8, 'rflux_1c': 1247.4, 'rflux_15c': 524.0}
+dyco pool of  4: 9.1 s for 42 half hours = 0.216 s each
+dyco pool of  8: 7.5 s for 42 half hours = 0.178 s each
+dyco pool of 15: 8.6 s for 42 half hours = 0.205 s each
+
+lag, dyco vs RFlux: identical in 15/42, within 0.1 s in 29, largest difference 8.60 s
+lag, RFlux 15 vs 1 core: identical in 42/42
+                      dyco  rflux  rflux_1c  diff
+chunk                                            
+AES_202006060700_hh4  1.95  -5.65     -5.65  7.60
+AES_202007010700_hh8  1.05   0.90      0.90  0.15
+AES_202007261300_hh0  1.30   1.10      1.10  0.20
+AES_202007261300_hh4  1.10   1.40      1.40  0.30
+AES_202008210100_hh0  3.75   2.10      2.10  1.65
+FOR_202603051300_hh4  1.05   0.70      0.70  0.35
+OE2_202211281900_hh0  0.45   0.10      0.10  0.35
+OE2_202301250700_hh4  0.25   0.05      0.05  0.20
+OE2_202303240100_hh4  1.40   1.60      1.60  0.20
+OE2_202305191259_hh8  1.45   1.25      1.25  0.20
+TAN_202312300100_hh8  5.95  -2.65     -2.65  8.60
+TAN_202406031300_hh4  1.40   3.85      3.85  2.45
+TAN_202406031300_hh8  2.05  -4.30     -4.30  6.35
