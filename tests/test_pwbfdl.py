@@ -9,6 +9,7 @@ Part of the dyco package: https://github.com/holukas/dyco
 """
 
 import unittest
+from unittest import mock
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -18,6 +19,7 @@ import pandas as pd
 
 matplotlib.use('Agg')
 
+from dyco.pwb import PreWhiteningBootstrap
 from dyco.pwbfdl import PwbFdl, PwbFdlBatch, plot_fdl_summary, run_summary
 
 HZ = 10
@@ -133,6 +135,50 @@ class TestPwbFdlBatch(unittest.TestCase):
         self.assertTrue(np.isnan(offline['ch4_lag_s']))
         self.assertTrue(np.isnan(offline['ch4_flux']))
         self.assertIn('no lag needed', offline['ch4_lag_reason'])
+
+    def test_seeds_follow_detect_remove_layout(self):
+        """Seed = R + file * 10_000 + chunk * 100 + gas position, as in detect-remove."""
+        seen = []
+
+        def spy(*args, **kwargs):
+            seen.append((kwargs['var_scalar'], kwargs['random_state']))
+            return PreWhiteningBootstrap(*args, **kwargs)
+
+        def batch(files, seed, n_workers):
+            return PwbFdlBatch(
+                files=files, scalars={'CH4': 'ch4', 'N2O': 'n2o'}, scale=SCALE,
+                extra_rows=1, chunk_seconds=300, min_chunk_seconds=60,
+                start_time_regex=r'(\d{12})', lws=0, uws=5, random_state=seed,
+                n_workers=n_workers, strict=True, **COLS, **FAST)
+
+        with TemporaryDirectory() as tmp:
+            files = []
+            for k, stamp in enumerate(('202107221100', '202107221200')):
+                df = _synthetic(6000, {'ch4': 15, 'n2o': 15}, seed=k)
+                path = Path(tmp) / f'SITE_{stamp}.csv'
+                with open(path, 'w', newline='') as fh:
+                    fh.write(','.join(df.columns) + '\n')
+                    fh.write(','.join(['[unit]'] * df.shape[1]) + '\n')
+                    df.to_csv(fh, header=False, index=False)
+                files.append(path)
+
+            with mock.patch('dyco.pwbfdl.PreWhiteningBootstrap', side_effect=spy):
+                res = batch(files, 7, 1).run()
+            self.assertEqual(list(res['status']), ['ok'] * 4)
+            # Files 0 and 1, chunks 0 and 1 each, gases CH4 (0) and N2O (1).
+            self.assertEqual(seen, [('CH4', 7), ('N2O', 8), ('CH4', 107), ('N2O', 108),
+                                    ('CH4', 10007), ('N2O', 10008),
+                                    ('CH4', 10107), ('N2O', 10108)])
+            # The seeds planned per period do not depend on the number of workers.
+            for n_workers in (1, 2):
+                plan = batch(files, 7, n_workers)._plan()
+                self.assertEqual([t['pwbfdl_kwargs']['random_state'] for t in plan],
+                                 [7, 107, 10007, 10107])
+
+            seen.clear()
+            with mock.patch('dyco.pwbfdl.PreWhiteningBootstrap', side_effect=spy):
+                batch(files, None, 1).run()
+            self.assertEqual(seen, [('CH4', None), ('N2O', None)] * 4)
 
 
 class TestRunSummary(unittest.TestCase):
