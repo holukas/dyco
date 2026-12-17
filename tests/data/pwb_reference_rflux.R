@@ -15,7 +15,7 @@
 # out of the block bootstrap, whose RNG stream differs between R and numpy, so
 # they are reported here for reference but asserted only loosely.
 
-RFLUX_SRC <- "F:/Sync/luhk_work/dev-data/dyco-data/references/RFlux-master-v3.2.0/R/tlag_detection.R"
+RFLUX_SRC <- "F:/Sync/luhk_work/coding-external/RFlux/RFlux-master-v3.2.0/R/tlag_detection.R"
 # Run this from the directory that holds the fixtures, or point FIXTURE_DIR at it.
 FIXTURE_DIR <- "."
 
