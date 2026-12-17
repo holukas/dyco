@@ -627,10 +627,13 @@ class PwbFdlBatch:
                     'keep_records': self._keep_records,
                 })
                 ci += 1
-        # Seeds follow the period's place in the sequence, so a run is reproducible
-        # whatever order the workers finish in. PwbFdl adds the gas's position (< 10).
-        for n, t in enumerate(tasks):
-            seed = None if self.random_state is None else int(self.random_state) + 10 * n
+        # Seeds follow the file's and the period's place in the sequence, as in
+        # `dyco detect-remove` (file * 10_000 + chunk * 100), so a run is reproducible
+        # whatever order the workers finish in. PwbFdl adds the gas's position.
+        for t in tasks:
+            fi, ci = t['key']
+            seed = (None if self.random_state is None
+                    else int(self.random_state) + fi * 10_000 + ci * 100)
             t['pwbfdl_kwargs'] = {**self._pwbfdl_kwargs, 'random_state': seed}
         return tasks
 
